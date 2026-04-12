@@ -46,17 +46,17 @@ function AdminLogin({ onLogin }) {
         <div className="row justify-content-center">
           <div className="col-12 col-md-8 col-lg-6">
             <div className="auth-card p-5">
-              <p className="eyebrow text-brand">Admin login</p>
-              <h2 className="section-title">Secure admin access</h2>
+              <p className="eyebrow text-brand">Welcome Admin</p>
+              <h2 className="section-title">Hello.... Ansu Raj</h2>
               <p className="section-copy mb-4">
-                Enter the approved credentials to manage portfolio projects,
-                certifications, experience, education, and skills.
+                Update your resume with complete faith. <br/>
+                New beginnings follow those who believe deeply.
               </p>
               {error && <div className="alert alert-danger">{error}</div>}
               <form onSubmit={handleSubmit}>
                 <div className="mb-3">
                   <label className="form-label" htmlFor="adminEmail">
-                    Admin email
+                    User_ID
                   </label>
                   <input
                     id="adminEmail"
@@ -89,7 +89,7 @@ function AdminLogin({ onLogin }) {
                 </button>
               </form>
               <div className="mt-4 text-muted small">
-                Default credentials are configured in the admin module.
+                Trust the process, refine your path, and watch every door open with grace.
               </div>
             </div>
           </div>

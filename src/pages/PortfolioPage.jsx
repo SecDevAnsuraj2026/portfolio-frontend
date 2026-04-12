@@ -4,7 +4,7 @@ import Projects from './Projects.jsx'
 import Certifications from './Certifications.jsx'
 import Contact from './Contact.jsx'
 
-function PortfolioPage({ profile = {}, projects = [], certifications = [], skills = [], experience = [], education = [], isLoading, loadError }) {
+function PortfolioPage({ profile = {}, projects = [], certifications = [], skills = [], experience = [], education = [], documents = [], isLoading, loadError }) {
   if (loadError) {
     return (
       <main className="section-padding text-center">
@@ -48,7 +48,7 @@ function PortfolioPage({ profile = {}, projects = [], certifications = [], skill
       <About experience={experience} education={education} skills={skills} />
       <Projects projects={projects} isLoading={isLoading} />
       <Certifications certifications={certifications} isLoading={isLoading} />
-      <Contact profile={profile} />
+      <Contact profile={profile} documents={documents} />
     </main>
   )
 }

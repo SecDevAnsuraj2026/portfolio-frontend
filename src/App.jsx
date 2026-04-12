@@ -30,6 +30,7 @@ import {
   createEducation,
   updateEducation,
   deleteEducation,
+  getDocuments,
 } from './services/api.js'
 
 function App() {
@@ -39,6 +40,7 @@ function App() {
   const [skills, setSkills] = useState([])
   const [experience, setExperience] = useState([])
   const [education, setEducation] = useState([])
+  const [documents, setDocuments] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
   const [authChecked, setAuthChecked] = useState(false)
@@ -49,13 +51,14 @@ function App() {
       setIsLoading(true)
       setLoadError(null)
       try {
-        const [profileData, projectData, certificationData, skillData, experienceData, educationData] = await Promise.all([
+        const [profileData, projectData, certificationData, skillData, experienceData, educationData, documentsData] = await Promise.all([
           getProfile(),
           getProjects(),
           getCertifications(),
           getSkills(),
           getExperience(),
           getEducation(),
+          getDocuments(),
         ])
 
         setProfile(profileData)
@@ -64,6 +67,7 @@ function App() {
         setSkills(skillData)
         setExperience(experienceData)
         setEducation(educationData)
+        setDocuments(documentsData)
       } catch (error) {
         console.error('Unable to load portfolio data:', error)
         setLoadError(error?.response?.data?.error || error?.message || 'Unable to load portfolio data.')
@@ -91,6 +95,7 @@ function App() {
     }
 
     let timeoutId = 0
+    let sessionRefreshId = 0
     const resetTimeout = () => {
       window.clearTimeout(timeoutId)
       timeoutId = window.setTimeout(() => {
@@ -99,12 +104,23 @@ function App() {
       }, 30 * 60 * 1000)
     }
 
+    const refreshSession = async () => {
+      const stillAuthenticated = await verifyAdminSession()
+      if (!stillAuthenticated) {
+        setIsAdmin(false)
+      }
+    }
+
     const events = ['mousemove', 'keydown', 'mousedown', 'touchstart']
     events.forEach((event) => window.addEventListener(event, resetTimeout))
     resetTimeout()
+    sessionRefreshId = window.setInterval(() => {
+      void refreshSession()
+    }, 5 * 60 * 1000)
 
     return () => {
       window.clearTimeout(timeoutId)
+      window.clearInterval(sessionRefreshId)
       events.forEach((event) => window.removeEventListener(event, resetTimeout))
     }
   }, [isAdmin])
@@ -232,6 +248,7 @@ function App() {
                 skills={skills}
                 experience={experience}
                 education={education}
+                documents={documents}
                 isLoading={isLoading}
                 loadError={loadError}
               />
@@ -272,7 +289,7 @@ function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        <Footer />
+        <Footer profile={profile} />
       </div>
     </BrowserRouter>
   )

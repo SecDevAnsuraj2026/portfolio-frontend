@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { getDocumentByType } from '../services/api'
 
-function Footer() {
+function Footer({ profile = {} }) {
   const [hasResume, setHasResume] = useState(false)
   const [hasCv, setHasCv] = useState(false)
   const [loading, setLoading] = useState(true)
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || '/api'
+  const contactEmail = profile.email || 'Add your email in admin'
 
   useEffect(() => {
     const loadDocuments = async () => {
@@ -39,7 +40,15 @@ function Footer() {
       <div className="container footer-shell">
         <div className="footer-meta d-flex flex-column gap-2">
           <p className="eyebrow mb-1">Let's Connect</p>
-          <h3 className="footer-title">📧 ansuraj.secdev@gmail.com</h3>
+          <h3 className="footer-title">
+            {profile.email ? (
+              <a className="text-reset text-decoration-none" href={`mailto:${profile.email}`}>
+                {`Email: ${contactEmail}`}
+              </a>
+            ) : (
+              `Email: ${contactEmail}`
+            )}
+          </h3>
           <p className="mb-0">Bhopal, India</p>
         </div>
 

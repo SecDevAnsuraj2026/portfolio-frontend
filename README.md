@@ -1,107 +1,112 @@
-# 🎨 Portfolio Frontend - Ansuraj
+# Frontend README
 
-A modern React + Vite portfolio frontend with admin panel, real-time content management, and optimized performance.
+This file contains the frontend details for the portfolio project.
 
-**Version:** 1.0.0 | **Author:** Ansuraj | **Status:** Production Ready ✅
+## Frontend Stack
+- React
+- Vite
+- Bootstrap
+- Axios
+- React Router
 
----
+## Main Routes
+- `/` public portfolio page
+- `/admin` admin login
+- `/admin/dashboard` protected admin dashboard
 
-## 📚 Quick Reference
+## Public UI Sections
+- Home
+- About
+- Projects
+- Certifications
+- Contact
+- Footer
 
-**Setup:**
-```bash
-npm install
-```
+## Admin Dashboard Features
+- Update public profile details
+- Manage projects
+- Manage certifications
+- Manage experience
+- Manage education
+- Manage skills
+- Upload, replace, download, and delete resume and CV documents
 
-**Development:**
-```bash
-npm run dev          # Run with HMR (http://localhost:5173)
-```
-
-**Production:**
-```bash
-npm run build        # Optimized dist/ folder
-npm run preview      # Preview locally
-```
-
----
-
-## 🗂️ Project Structure
-
-```
+## Important Files
+```text
 src/
-├── pages/           # Routes: Home, About, Projects, Admin, Login
-├── components/      # Navbar, Footer, Cards, ProtectedRoute
-├── services/        # API: authService, portfolioService  
-├── utils/           # media.js (responsive breakpoints)
-├── styles/          # main.css (global styling)
-├── data/            # Static portfolio data
-└── assets/          # Images & icons
+|-- App.jsx
+|-- components/
+|   |-- AdminSidebar.jsx
+|   |-- Footer.jsx
+|   |-- Navbar.jsx
+|   |-- ProjectCard.jsx
+|   |-- CertificateCard.jsx
+|   `-- ProtectedRoute.jsx
+|-- pages/
+|   |-- Admin.jsx
+|   |-- AdminLogin.jsx
+|   |-- Home.jsx
+|   |-- About.jsx
+|   |-- Projects.jsx
+|   |-- Certifications.jsx
+|   |-- Contact.jsx
+|   `-- PortfolioPage.jsx
+|-- services/
+|   |-- api.js
+|   |-- authService.js
+|   `-- adminAuthStorage.js
+|-- styles/
+`-- utils/
 ```
 
----
-
-## ⚙️ Configuration
-
-**Environment (.env.local):**
+## Scripts
+```bash
+npm run dev
+npm run build
+npm run preview
+npm run lint
 ```
+
+## Frontend `.env` Options
+Direct backend mode:
+```env
 VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
----
-
-## 🚀 Deployment
-
-**Build:**
-```bash
-npm run build
+Proxy mode:
+```env
+API_SERVER=http://localhost:5000
 ```
 
-**Deploy to:**
-1. **Vercel** - Connect GitHub, auto-deploy
-2. **Netlify** - Upload dist/ folder  
-3. **Any CDN** - Upload dist/ files with HTTPS
+Optional HTTPS for local Vite dev:
+```env
+VITE_DEV_HTTPS=true
+```
 
----
+## Current Auth Behavior
+- Admin login depends on backend `.env` credentials
+- The frontend stores session info and a mirrored admin token in `sessionStorage`
+- Protected requests include a bearer token automatically
+- The dashboard refreshes session status while active
+- There is no frontend password-change form
 
-## 🛠️ Technologies
+## Build Output
+- Production build output: `frontend/client-script/dist/`
 
-- React 18+ (UI Framework)
-- Vite (10-100x faster builds)
-- Axios (HTTP client)
-- CSS3 (Responsive design)
+## Run Frontend Only
+```bash
+cd frontend/client-script
+npm install
+npm run dev
+```
 
----
+From the root workspace:
+```bash
+npm run dev:frontend
+```
 
-## 🔐 Authentication
-
-Admin login uses JWT tokens + secure cookies. Protected routes verify token validity.
-
----
-
-## 🐛 Help
-
-| Problem | Solution |
-|---------|----------|
-| Backend not running | Start: `npm run dev` in backend folder |
-| CORS errors | Check VITE_API_BASE_URL in .env.local |
-| Module errors | Run: `npm install` |
-| Login issues | Clear cookies in DevTools |
-
----
-
-**Contact:** ansuraj.secdev@gmail.com | **Bhopal, India** 🇮🇳
-
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Troubleshooting
+- If admin redirects to login, restart backend and log in again
+- If API requests fail, check `VITE_API_BASE_URL` or `API_SERVER`
+- If uploads fail, check backend Cloudinary configuration
+- If public data looks old or missing, check backend database mode vs fallback mode

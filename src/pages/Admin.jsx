@@ -1,11 +1,11 @@
 import { useMemo, useState, useEffect } from 'react'
 import AdminSidebar from '../components/AdminSidebar.jsx'
-import { changeAdminPassword } from '../services/authService.js'
 import { resolveMediaUrl } from '../utils/media.js'
 import {
   getDocuments,
   uploadDocument,
   deleteDocument,
+  downloadDocument,
 } from '../services/api.js'
 
 const emptyProject = { title: '', description: '', techStack: '', githubUrl: '', liveUrl: '', imageUrl: '' }
@@ -99,14 +99,13 @@ function Admin({
   const [editing, setEditing] = useState({})
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [passwordState, setPasswordState] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
-  const [passwordMessage, setPasswordMessage] = useState('')
   const [selectedFiles, setSelectedFiles] = useState({ project: null, certification: null })
   const [fileInputKeys, setFileInputKeys] = useState({ project: 0, certification: 0 })
   const [documents, setDocuments] = useState([])
   const [documentFiles, setDocumentFiles] = useState({ resume: null, cv: null })
   const [documentFileKeys, setDocumentFileKeys] = useState({ resume: 0, cv: 0 })
   const [uploading, setUploading] = useState({})
+  const [downloading, setDownloading] = useState({})
 
   useEffect(() => {
     loadDocuments()
@@ -123,6 +122,7 @@ function Admin({
 
   const profileDefaults = useMemo(
     () => ({
+      email: profile.email || '',
       summary: profile.summary || '',
       mobile: profile.mobile || '',
       linkedinUrl: profile.linkedinUrl || '',
@@ -130,7 +130,7 @@ function Admin({
       instagramUrl: profile.instagramUrl || '',
       facebookUrl: profile.facebookUrl || '',
     }),
-    [profile.facebookUrl, profile.githubUrl, profile.instagramUrl, profile.linkedinUrl, profile.mobile, profile.summary],
+    [profile.email, profile.facebookUrl, profile.githubUrl, profile.instagramUrl, profile.linkedinUrl, profile.mobile, profile.summary],
   )
 
   const currentProfileForm = profileForm || profileDefaults
@@ -172,7 +172,6 @@ function Admin({
   const clearMessages = () => {
     setMessage('')
     setError('')
-    setPasswordMessage('')
   }
 
   const resetSelectedFile = (key) => {
@@ -603,6 +602,35 @@ function Admin({
     }
   }
 
+  const handleDocumentDownload = async (type) => {
+    clearMessages()
+    setDownloading((current) => ({ ...current, [type]: true }))
+
+    try {
+      const blob = await downloadDocument(type)
+      
+      if (!blob || blob.size === 0) {
+        throw new Error('Received empty file from server')
+      }
+      
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${type}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+      setMessage(`${type.charAt(0).toUpperCase() + type.slice(1)} downloaded successfully.`)
+    } catch (downloadError) {
+      console.error('Download error:', downloadError)
+      const errorMessage = downloadError?.message || `Unable to download ${type}. Try again later.`
+      setError(errorMessage)
+    } finally {
+      setDownloading((current) => ({ ...current, [type]: false }))
+    }
+  }
+
   const renderDocumentSection = () => {
     const resumeDoc = documents.find((d) => d.type === 'resume')
     const cvDoc = documents.find((d) => d.type === 'cv')
@@ -647,6 +675,14 @@ function Admin({
                         >
                           View current {labelText}
                         </a>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-neutral"
+                          onClick={() => handleDocumentDownload(docType)}
+                          disabled={downloading[docType]}
+                        >
+                          {downloading[docType] ? 'Downloading...' : `Download ${labelText}`}
+                        </button>
                         <small className="text-secondary">
                           Uploaded: {new Date(doc.updatedAt).toLocaleDateString()}
                         </small>
@@ -706,18 +742,6 @@ function Admin({
         </div>
       </div>
     )
-  }
-
-  const handlePasswordSubmit = async (event) => {
-    event.preventDefault()
-    clearMessages()
-    if (passwordState.newPassword !== passwordState.confirmPassword) {
-      setPasswordMessage('New passwords do not match.')
-      return
-    }
-    const result = await changeAdminPassword(passwordState.currentPassword, passwordState.newPassword)
-    setPasswordMessage(result.message)
-    if (result.success) setPasswordState({ currentPassword: '', newPassword: '', confirmPassword: '' })
   }
 
   return (
@@ -873,6 +897,11 @@ function Admin({
                         <input id="profileName" className="form-control form-control-dark" value={profile.name || ''} disabled />
                       </div>
                       <div className="col-12 col-md-6">
+                        <label className="form-label" htmlFor="profileEmail">Public contact email</label>
+                        <input id="profileEmail" name="email" type="email" className="form-control form-control-dark" value={currentProfileForm.email} onChange={onFieldChange(setProfileForm, profileDefaults)} required />
+                        <p className="form-text text-muted mb-0">This updates the portfolio email shown to visitors. Admin login email still comes from backend `.env` credentials.</p>
+                      </div>
+                      <div className="col-12 col-md-6">
                         <label className="form-label" htmlFor="profileMobile">Mobile number</label>
                         <input id="profileMobile" name="mobile" className="form-control form-control-dark" value={currentProfileForm.mobile} onChange={onFieldChange(setProfileForm, profileDefaults)} required />
                       </div>
@@ -928,49 +957,6 @@ function Admin({
               {activeSection === 'skills' && renderCrudSection('skill')}
               {activeSection === 'documents' && renderDocumentSection()}
 
-              {activeSection === 'password' && (
-                <div className="admin-workspace-grid">
-                  <form className="admin-form" onSubmit={handlePasswordSubmit}>
-                    <h3 className="h5 mb-4">Change password</h3>
-                    {passwordMessage && <div className="alert alert-info">{passwordMessage}</div>}
-                    <div className="row g-3">
-                      <div className="col-12 col-md-6">
-                        <label className="form-label" htmlFor="currentPassword">Current password</label>
-                        <input id="currentPassword" name="currentPassword" type="password" className="form-control form-control-dark" value={passwordState.currentPassword} onChange={onFieldChange(setPasswordState)} autoComplete="current-password" required />
-                      </div>
-                      <div className="col-12 col-md-6">
-                        <label className="form-label" htmlFor="newPassword">New password</label>
-                        <input id="newPassword" name="newPassword" type="password" className="form-control form-control-dark" value={passwordState.newPassword} onChange={onFieldChange(setPasswordState)} minLength="12" autoComplete="new-password" required />
-                        <p className="form-text text-muted mb-0">Use at least 12 characters with upper, lower, number, and symbol.</p>
-                      </div>
-                      <div className="col-12 col-md-6">
-                        <label className="form-label" htmlFor="confirmPassword">Confirm password</label>
-                        <input id="confirmPassword" name="confirmPassword" type="password" className="form-control form-control-dark" value={passwordState.confirmPassword} onChange={onFieldChange(setPasswordState)} minLength="12" autoComplete="new-password" required />
-                      </div>
-                    </div>
-                    <button className="btn btn-brand mt-4" type="submit">Update password</button>
-                  </form>
-
-                  <div className="dashboard-card">
-                    <p className="eyebrow mb-2">Security note</p>
-                    <h3 className="h5">Keep admin access deliberate</h3>
-                    <div className="admin-checklist">
-                      <div>
-                        <strong>12+ chars</strong>
-                        <span>Longer passwords reduce predictable patterns</span>
-                      </div>
-                      <div>
-                        <strong>Mixed symbols</strong>
-                        <span>Blend upper, lower, numbers, and symbols</span>
-                      </div>
-                      <div>
-                        <strong>Session aware</strong>
-                        <span>The dashboard auto-logs out after inactivity</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>

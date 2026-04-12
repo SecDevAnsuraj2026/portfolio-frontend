@@ -1,35 +1,16 @@
 import api from './api.js'
+import {
+  clearAdminAuthState,
+  getSessionHint,
+  saveAdminToken,
+  saveSessionHint,
+} from './adminAuthStorage.js'
 
 const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'ansuraj1998rks@gmail.com'
-const SESSION_HINT_KEY = 'portfolioAdminSessionHint'
-const SESSION_TIMEOUT_MS = 30 * 60 * 1000
-
-function saveSessionHint(expiresAt) {
-  try {
-    sessionStorage.setItem(
-      SESSION_HINT_KEY,
-      JSON.stringify({ expiresAt: expiresAt || Date.now() + SESSION_TIMEOUT_MS }),
-    )
-  } catch {
-    // ignore unavailable storage
-  }
-}
-
-function clearSessionHint() {
-  try {
-    sessionStorage.removeItem(SESSION_HINT_KEY)
-  } catch {
-    // ignore unavailable storage
-  }
-}
 
 export function isAdminLoggedIn() {
-  try {
-    const stored = JSON.parse(sessionStorage.getItem(SESSION_HINT_KEY))
-    return Boolean(stored?.expiresAt && Date.now() < stored.expiresAt)
-  } catch {
-    return false
-  }
+  const stored = getSessionHint()
+  return Boolean(stored?.expiresAt && Date.now() < stored.expiresAt)
 }
 
 export function getAdminEmail() {
@@ -41,6 +22,7 @@ export async function loginAdmin(email, password) {
     const { data } = await api.post('/admin/login', { email, password })
     if (data?.authenticated) {
       saveSessionHint(data.expiresAt)
+      saveAdminToken(data.token)
       return { success: true }
     }
     return { success: false, message: data?.error || 'Invalid admin credentials.' }
@@ -55,12 +37,13 @@ export async function verifyAdminSession() {
     const { data } = await api.get('/admin/session')
     if (data?.authenticated) {
       saveSessionHint(data.expiresAt)
+      saveAdminToken(data.token)
       return true
     }
   } catch {
     // ignore unauthenticated session checks
   }
-  clearSessionHint()
+  clearAdminAuthState()
   return false
 }
 
@@ -70,19 +53,5 @@ export async function logoutAdmin() {
   } catch {
     // ignore network cleanup errors
   }
-  clearSessionHint()
-}
-
-export async function changeAdminPassword(currentPassword, newPassword) {
-  try {
-    const { data } = await api.put('/admin/password', { currentPassword, newPassword })
-    if (data?.success) {
-      saveSessionHint(data.expiresAt)
-      return { success: true, message: 'Password updated successfully.' }
-    }
-    return { success: false, message: data?.error || 'Unable to change password.' }
-  } catch (error) {
-    console.error('Change password failed:', error)
-    return { success: false, message: error.response?.data?.error || 'Unable to change password.' }
-  }
+  clearAdminAuthState()
 }

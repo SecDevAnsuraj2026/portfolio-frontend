@@ -8,7 +8,6 @@ function AdminSidebar({ activeSection, onChangeSection, onLogout, counts }) {
     { id: 'certifications', label: 'Certifications', meta: `${counts.certifications} items` },
     { id: 'skills', label: 'Skills', meta: `${counts.skills} items` },
     { id: 'documents', label: 'Documents', meta: `${counts.documents || 0} docs` },
-    { id: 'password', label: 'Password', meta: 'Security controls' },
   ]
   const totalEntries = counts.projects + counts.certifications + counts.experience + counts.education + counts.skills
 

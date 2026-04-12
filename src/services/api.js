@@ -1,20 +1,44 @@
 ﻿import axios from 'axios'
+import { clearAdminAuthState, getAdminToken } from './adminAuthStorage.js'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
-  timeout: 8000,
+  timeout: 30000, // Increased to 30s for file uploads to Cloudinary
   withCredentials: true,
 })
+
+// Request interceptor: Set longer timeout for upload endpoints
+api.interceptors.request.use(
+  (config) => {
+    const uploadEndpoints = ['/upload', '/documents/upload', '/projects', '/certifications']
+    const isUploadRequest = uploadEndpoints.some(endpoint => config.url?.includes(endpoint))
+    const adminToken = getAdminToken()
+    
+    if (isUploadRequest) {
+      config.timeout = 60000 // 60 seconds for uploads
+    }
+
+    if (adminToken) {
+      config.headers = {
+        ...config.headers,
+        Authorization: `Bearer ${adminToken}`,
+      }
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
 
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Handle timeout errors specifically
+    if (error.code === 'ECONNABORTED') {
+      error.message = 'Request timeout. File upload took too long. Please check your internet connection and try again.'
+    }
+    
     if (error.response?.status === 401) {
-      try {
-        sessionStorage.removeItem('portfolioAdminSessionHint')
-      } catch {
-        // ignore storage errors
-      }
+      clearAdminAuthState()
 
       const requestUrl = error.config?.url || ''
       const isAdminDashboard = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/dashboard')
@@ -203,6 +227,36 @@ export async function uploadDocument(type, documentFile) {
 export async function deleteDocument(type) {
   const { data } = await api.delete(`/documents/${type}`)
   return data
+}
+
+export async function downloadDocument(type) {
+  try {
+    const response = await api.get(`/documents/download/${type}`, {
+      responseType: 'blob',
+    })
+    
+    // Check if response is actually a blob or JSON error
+    if (response.headers['content-type']?.includes('application/json')) {
+      // Parse JSON error response
+      const text = await response.data.text()
+      const errorData = JSON.parse(text)
+      throw new Error(errorData.message || 'Failed to download document')
+    }
+    
+    return response.data
+  } catch (error) {
+    // Handle axios errors
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text()
+        const errorData = JSON.parse(text)
+        throw new Error(errorData.message || 'Failed to download document')
+      } catch (parseError) {
+        throw new Error('Download failed: ' + error.message)
+      }
+    }
+    throw error
+  }
 }
 
 export default api

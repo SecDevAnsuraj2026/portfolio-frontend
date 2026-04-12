@@ -1,12 +1,31 @@
-import heroImage from '../assets/hero.png'
+import { useState, useEffect } from 'react'
+// Importing with spaces to match your filenames
+import heroImage1 from '../assets/hero.png'
+import heroImage2 from '../assets/hero 2.png'
+import heroImage3 from '../assets/hero 3.png'
+import heroImage4 from '../assets/hero 4.png'
 
 function Home({ profile = {}, projectCount, certificationCount, experienceCount, skills = [] }) {
+  // Array of imported images
+  const heroImages = [heroImage1, heroImage2, heroImage3, heroImage4]
+  const [currentImageIndex, setCurrentImageIndex] = useState(0)
+
+  // Loop logic: cycles images every 5 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length)
+    }, 5000)
+
+    return () => clearInterval(interval)
+  }, [heroImages.length])
+
   const socialLinks = [
     { label: 'LinkedIn', url: profile.linkedinUrl },
     { label: 'GitHub', url: profile.githubUrl },
     { label: 'Instagram', url: profile.instagramUrl },
     { label: 'Facebook', url: profile.facebookUrl },
   ].filter((link) => link.url)
+
   const featuredSkills = skills.slice(0, 5)
   const heroSummary = profile.summary || 'A professional developer building secure, modern portfolio experiences.'
   const heroStats = [
@@ -24,7 +43,7 @@ function Home({ profile = {}, projectCount, certificationCount, experienceCount,
             <div className="hero-kicker">
               <span>Tech Enthusiast</span>
               <span>Software Developer</span>
-              <span>Tech Enthusiast</span>
+              <span>Cybersecurity Specialist</span>
             </div>
             <h1 className="hero-title">{profile.name || 'Portfolio Owner'}</h1>
             <p className="hero-lead">{heroSummary}</p>
@@ -72,11 +91,12 @@ function Home({ profile = {}, projectCount, certificationCount, experienceCount,
                 <p className="eyebrow mb-2">Current focus</p>
                 <h2>B.Tech CSE (Cybersecurity) student and Full-Stack Developer</h2>
                 <p>
-                  Melds backend engineering with national-level experience in cybercrime investigation to deliver secure, high-performance digital solutions
+                  Seek not the depth of knowledge; simply embrace the breadth of its horizon.
                 </p>
               </div>
               <div className="hero-spotlight-image">
-                <img src={heroImage} alt="Portfolio hero preview" />
+                {/* Dynamically displays the current image from the loop */}
+                <img src={heroImages[currentImageIndex]} alt="Portfolio hero preview" />
               </div>
             </article>
 
@@ -101,8 +121,6 @@ function Home({ profile = {}, projectCount, certificationCount, experienceCount,
                 )}
               </div>
             </article>
-
-            
           </div>
         </div>
       </div>
