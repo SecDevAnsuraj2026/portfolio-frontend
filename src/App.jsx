@@ -90,6 +90,36 @@ function App() {
   }, [])
 
   useEffect(() => {
+    const syncAdminSession = async () => {
+      const adminActive = await verifyAdminSession()
+      setIsAdmin(adminActive)
+      setAuthChecked(true)
+
+      if (!adminActive && window.location.pathname.startsWith('/admin/dashboard')) {
+        window.location.replace('/')
+      }
+    }
+
+    const handlePageShow = () => {
+      void syncAdminSession()
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void syncAdminSession()
+      }
+    }
+
+    window.addEventListener('pageshow', handlePageShow)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [])
+
+  useEffect(() => {
     if (!isAdmin) {
       return undefined
     }
