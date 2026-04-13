@@ -129,9 +129,11 @@ function App() {
     setIsAdmin(true)
   }, [])
 
-  const handleLogout = useCallback(() => {
-    logoutAdmin()
+  const handleLogout = useCallback(async () => {
+    await logoutAdmin()
     setIsAdmin(false)
+    setAuthChecked(true)
+    window.location.replace('/')
   }, [])
 
   const handleUpdateProfile = useCallback(async (profileUpdates) => {
